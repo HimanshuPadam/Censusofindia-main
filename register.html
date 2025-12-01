@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create New User</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .container {
+            width: 420px;
+            background: #fff;
+            padding: 40px 35px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 22px;
+            text-align: left;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 10px 8px;
+            font-size: 15px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            background: transparent;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: #007bff;
+        }
+
+        .input-group.success input {
+            border-color: #28a745;
+        }
+
+        .input-group.error input {
+            border-color: #dc3545;
+        }
+
+        .input-group label {
+            position: absolute;
+            top: 13px;
+            left: 12px;
+            font-size: 15px;
+            color: #777;
+            pointer-events: none;
+            transition: 0.2s ease;
+        }
+
+        .input-group input:focus + label,
+        .input-group input:not(:placeholder-shown) + label {
+            top: -8px;
+            left: 10px;
+            font-size: 12px;
+            background: #fff;
+            padding: 0 5px;
+            color: #007bff;
+        }
+
+        .error-msg {
+            font-size: 13px;
+            color: #dc3545;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .input-group.error .error-msg {
+            display: block;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            background: #222;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #444;
+        }
+
+        .home-btn {
+            background: #555;
+        }
+
+        .home-btn:hover {
+            background: #333;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Create a New User</h2>
+
+    <!-- NAME -->
+    <div class="input-group" id="group-name">
+        <input id="name" type="text" placeholder=" " oninput="liveValidate()">
+        <label>Name</label>
+        <div class="error-msg">Name cannot be empty</div>
+    </div>
+
+    <!-- EMAIL -->
+    <div class="input-group" id="group-email">
+        <input id="email" type="email" placeholder=" " oninput="liveValidate()">
+        <label>Email</label>
+        <div class="error-msg">Enter a valid email</div>
+    </div>
+
+    <!-- PASSWORD -->
+    <div class="input-group" id="group-password">
+        <input id="password" type="password" placeholder=" " oninput="liveValidate()">
+        <label>New Password</label>
+        <div class="error-msg">Min 6 chars with letters & numbers</div>
+    </div>
+
+    <!-- AADHAAR -->
+    <div class="input-group" id="group-aadhaar">
+        <input id="aadhaar" type="text" placeholder=" " oninput="liveValidate()">
+        <label>Aadhaar Number</label>
+        <div class="error-msg">Aadhaar must be 12 digits</div>
+    </div>
+
+    <!-- PHONE -->
+    <div class="input-group" id="group-phone">
+        <input id="phone" type="text" placeholder=" " oninput="liveValidate()">
+        <label>Phone Number</label>
+        <div class="error-msg">Phone must be 10 digits (Starts 6-9)</div>
+    </div>
+
+    <button onclick="register()">Register</button>
+    <button class="home-btn" onclick="location.href='home.html'">GO TO HOME</button>
+</div>
+
+
+<!-- FIREBASE SCRIPTS -->
+<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+
+<script>
+    var firebaseConfig = {
+        apiKey: "AIzaSyDT6uJbmKsx6RTPieWPuEY4_71MAIzcv0s",
+        authDomain: "bhartiye-census.firebaseapp.com",
+        databaseURL: "https://bhartiye-census-default-rtdb.firebaseio.com",
+        projectId: "bhartiye-census",
+        storageBucket: "bhartiye-census.appspot.com",
+        messagingSenderId: "88437168542",
+        appId: "1:88437168542:web:8fa763e02d516e94501e8f"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    /* ------------------- VALIDATION FUNCTIONS ------------------- */
+
+    function validateName(name) {
+        return name.trim().length > 0;
+    }
+
+    function validateEmail(email) {
+        let exp = /^[^@]+@\w+(\.\w+)+\w$/;
+        return exp.test(email);
+    }
+
+    function validatePassword(pass) {
+        return pass.length >= 6 && /[A-Za-z]/.test(pass) && /[0-9]/.test(pass);
+    }
+
+    function validateAadhaar(a) {
+        return /^[0-9]{12}$/.test(a);
+    }
+
+    function validatePhone(p) {
+        return /^[6-9][0-9]{9}$/.test(p);
+    }
+
+    /* ------------- REAL-TIME VALIDATION (green/red borders) ------------- */
+
+    function setState(id, isValid) {
+        let group = document.getElementById("group-" + id);
+        group.classList.remove("error", "success");
+
+        if (isValid) group.classList.add("success");
+        else group.classList.add("error");
+    }
+
+    function liveValidate() {
+        setState("name", validateName(name.value));
+        setState("email", validateEmail(email.value));
+        setState("password", validatePassword(password.value));
+        setState("aadhaar", validateAadhaar(aadhaar.value));
+        setState("phone", validatePhone(phone.value));
+    }
+
+    /* ---------------------- REGISTER FUNCTION ---------------------- */
+
+    function register() {
+        let n = name.value;
+        let e = email.value;
+        let p = password.value;
+        let a = aadhaar.value;
+        let ph = phone.value;
+
+        // final validation
+        if (!validateName(n) || !validateEmail(e) || !validatePassword(p) || !validateAadhaar(a) || !validatePhone(ph)) {
+            liveValidate();
+            alert("Please correct the errors!");
+            return;
+        }
+
+        auth.createUserWithEmailAndPassword(e, p)
+            .then(() => {
+                let user = auth.currentUser;
+
+                db.ref("users/" + user.uid).set({
+                    name: n,
+                    email: e,
+                    aadhaar: a,
+                    phone: ph,
+                    last_login: Date.now()
+                });
+
+                alert("User Created Successfully!");
+            })
+            .catch(err => alert(err.message));
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>BHARAT CENSUS</title>
+    <link rel="icon" type="image/x-icon" href="censuslogo.jpg">
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Times New Roman', Times, serif; }
+
+        table {
+            width: 80%;
+            margin: 0 auto;
+            border-collapse: collapse;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            background-color: #fff;
+        }
+
+        th, td { padding: 12px 15px; text-align: left; }
+        th { background-color: #000000; color: #fff; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        tr:hover { background-color: #ddd; }
+        #userDataBody { text-align: center; }
+
+        .navbar {
+            display:flex; justify-content:space-between; background-color:#1a1047; font-size:20px;
+            text-transform:capitalize; padding:10px 20px;
+        }
+        .navbar a { color:white; text-decoration:none; padding:10px 15px; border-radius:5px; transition:background-color .3s; }
+        .navbar a:hover { background-color:#555; }
+
+        h1 { font-size:2.5rem; color:#2ba8fb; margin-bottom:20px; text-shadow:2px 2px 4px rgba(0,0,0,0.1); }
+
+        button { color:#fff; background-color:#1a1047; padding:12.5px 30px; border:0; border-radius:100px; cursor:pointer; font-weight:bold; transition:0.5s; }
+        button:hover { background-color:#000; box-shadow:0 0 20px #6fc5ff50; transform:scale(1.1); }
+        button:active { background-color:#3d94cf; box-shadow:none; transform:scale(0.98); }
+
+        .image-with-text { display:flex; align-items:center; margin-bottom:30px; }
+        .image-with-text img { width:120px; height:120px; margin-right:60px; margin-left:500px; }
+
+        .loader-container {
+            display:flex; justify-content:center; align-items:center;
+            position:fixed; top:0; left:0; width:100%; height:100%; background-color:white; z-index:9999;
+        }
+        .loader {
+            border:8px solid #f3f3f3; border-radius:50%; border-top:8px solid #3498db; width:60px; height:60px; animation:spin 2s linear infinite;
+        }
+        @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+        .controls {
+            width:80%; margin:10px auto 20px auto; display:flex; justify-content:space-between; align-items:center; gap:8px;
+        }
+        .search-input { padding:10px 12px; border-radius:6px; border:1px solid #ccc; min-width:300px; }
+
+        .pagination { width:80%; margin:12px auto; display:flex; align-items:center; justify-content:center; gap:10px; }
+        .page-btn { padding:8px 12px; border-radius:6px; border:none; background:#1a1047; color:#fff; cursor:pointer; }
+        .page-btn[disabled] { opacity:0.5; cursor:default; }
+
+        .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:2000; }
+        .modal { background:#fff; width:90%; max-width:960px; border-radius:8px; padding:16px; max-height:85vh; overflow:auto; }
+        .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+        .modal-body table { width:100%; border-collapse:collapse; }
+        .modal-body th, .modal-body td { padding:8px; border:1px solid #ddd; text-align:left; }
+        .modal-actions { display:flex; justify-content:flex-end; margin-top:12px; gap:8px; }
+        .no-data { padding:20px; text-align:center; color:#666; }
+
+        @media (max-width:900px) {
+            .image-with-text img { margin-left:20px; }
+            .search-input { min-width:140px; }
+        }
+    </style>
+</head>
+
+<body>
+    <center>
+        <img src="logo-census-nyear.png" height="135PX" width="1200px">
+        <br><br><br>
+    </center>
+
+    <div class="navbar">
+        <a href="home.html">Home</a>
+        <a href="PopulationDetails.html">Population Details</a>
+        <a href="sexratio.html">Sex Ratio</a>
+        <a href="religion.html">Religion-wise Details</a>
+        <a href="maritalstatus.html">Marital Status</a>
+        <a href="literate.html">Literacy Rate</a>
+        <a href="disability.html">Disability Status</a>
+        <a href="userdetail.html">User Details</a>
+        <a href="register.html">New User</a>
+        <a href="aboutus.html">About Us</a>
+        <a href="contactus.html">Contact Us</a>
+        <a href="updatedetails.html">Update Details</a>
+    </div>
+
+    <div id="content">
+        <div class="image-with-text">
+            <img src="users.png" alt="users">
+            <center>
+                <h1><span style="color: #000000;">Users Details</span></h1>
+            </center>
+        </div>
+
+        <div class="loader-container" id="loader">
+            <div class="loader"></div>
+        </div>
+
+        <div class="controls" id="controls" style="display:none;">
+            <input id="searchInput" class="search-input" placeholder="Search users by name or email..." />
+            <div>
+                <button type="button" onclick="location.href='home.html'">Go to Home</button>
+                <button id="downloadBtn" onclick="downloadCurrentPagePDF()">Download Current Page PDF</button>
+                <button type="button" onclick="location.href='register.html'">New User</button>
+            </div>
+        </div>
+
+        <center>
+            <table border="3">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>E-mail</th>
+                        <th>Entries Count</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userDataBody"></tbody>
+            </table>
+        </center>
+
+        <div class="pagination" id="paginationControls" style="display:none;">
+            <button class="page-btn" id="prevPage">Prev</button>
+            <div id="pageInfo" style="color:#333;align-self:center"></div>
+            <button class="page-btn" id="nextPage">Next</button>
+        </div>
+    </div>
+
+    <!-- Modal for viewing entries of a user -->
+    <div class="modal-backdrop" id="modalBackdrop">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <div>
+                    <strong id="modalTitle">Entries for User</strong><br>
+                    <small id="modalSubtitle"></small>
+                </div>
+                <div>
+                    <button onclick="closeModal()">Close</button>
+                </div>
+            </div>
+
+            <div class="modal-body" id="modalBody">
+                <!-- entries table will be injected here -->
+            </div>
+
+            <div class="modal-actions">
+                <button id="downloadUserEntriesBtn" onclick="">Download PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK and logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getDatabase, ref, get, remove, update } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDT6uJbmKsx6RTPieWPuEY4_71MAIzcv0s",
+            authDomain: "bhartiye-census.firebaseapp.com",
+            databaseURL: "https://bhartiye-census-default-rtdb.firebaseio.com",
+            projectId: "bhartiye-census",
+            storageBucket: "bhartiye-census.appspot.com",
+            messagingSenderId: "88437168542",
+            appId: "1:88437168542:web:8fa763e02d516e94501e8f",
+            measurementId: "G-9P39SLQPS3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // refs
+        const usersRef = ref(db, "users");
+        const censusRef = ref(db, "Census Entry");
+
+        // state
+        let allUsers = [];        // { uid, rawUid, data }
+        let censusIndex = {};     // uid -> [entries]
+        let filteredUsers = [];
+        let pageSize = 10;
+        let currentPage = 1;
+
+        // dom
+        const loader = document.getElementById("loader");
+        const controls = document.getElementById("controls");
+        const userDataBody = document.getElementById("userDataBody");
+        const searchInput = document.getElementById("searchInput");
+        const paginationControls = document.getElementById("paginationControls");
+        const prevPageBtn = document.getElementById("prevPage");
+        const nextPageBtn = document.getElementById("nextPage");
+        const pageInfo = document.getElementById("pageInfo");
+
+        const modalBackdrop = document.getElementById("modalBackdrop");
+        const modalTitle = document.getElementById("modalTitle");
+        const modalSubtitle = document.getElementById("modalSubtitle");
+        const modalBody = document.getElementById("modalBody");
+        const downloadUserEntriesBtn = document.getElementById("downloadUserEntriesBtn");
+
+        function safeText(s) { return (s === undefined || s === null) ? '' : String(s); }
+        function escapeHtml(str) {
+            return String(str || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        // Fetch users and census in parallel, build censusIndex for O(1) lookup
+        async function fetchAll() {
+            try {
+                loader.style.display = "flex";
+
+                const [censusSnap, usersSnap] = await Promise.all([get(censusRef), get(usersRef)]);
+
+                // process census entries
+                censusIndex = {};
+                if (censusSnap.exists()) {
+                    censusSnap.forEach(child => {
+                        const entry = child.val();
+                        const key = child.key;
+                        const uidValue = entry && entry.userId ? String(entry.userId) : null;
+                        if (!uidValue) return;
+                        const uidNorm = uidValue; // keep original casing — matching done by string equals
+                        if (!censusIndex[uidNorm]) censusIndex[uidNorm] = [];
+                        censusIndex[uidNorm].push(Object.assign({ _key: key }, entry));
+                    });
+                }
+
+                // process users (SHOW ALL users)
+                allUsers = [];
+                if (usersSnap.exists()) {
+                    usersSnap.forEach(child => {
+                        allUsers.push({ uid: String(child.key), rawUid: child.key, data: child.val() });
+                    });
+                }
+
+                // initial filtered & render
+                filteredUsers = allUsers.slice();
+                currentPage = 1;
+                renderUsersPage();
+
+                loader.style.display = "none";
+                controls.style.display = "flex";
+                paginationControls.style.display = "flex";
+            } catch (err) {
+                console.error("Error fetching data:", err);
+                alert("Error fetching data: " + err.message || err);
+                loader.style.display = "none";
+                controls.style.display = "flex";
+            }
+        }
+
+        // Render current page using DocumentFragment (fast)
+        function renderUsersPage() {
+            const total = filteredUsers.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * pageSize;
+            const pageItems = filteredUsers.slice(start, start + pageSize);
+
+            userDataBody.innerHTML = "";
+            if (pageItems.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `<td colspan="4" class="no-data">No users found</td>`;
+                userDataBody.appendChild(tr);
+            } else {
+                const frag = document.createDocumentFragment();
+                for (const u of pageItems) {
+                    const uid = u.uid;
+                    const d = u.data || {};
+                    // Count entries by matching userId strings (exact match)
+                    const entryCount = (censusIndex[uid] || []).length;
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${escapeHtml(safeText(d.name) || safeText(d.displayName) || '—')}</td>
+                        <td>${escapeHtml(safeText(d.email) || '—')}</td>
+                        <td>${entryCount}</td>
+                        <td>
+                            <button style="background:#1a1047; padding:5px 15px; border-radius:5px; color:white;"
+                                onclick="editPassword('${u.rawUid}')">Edit Password</button>
+                            &nbsp;
+                            <button style="background:#0b6b9a; padding:5px 12px; border-radius:5px; color:white;"
+                                onclick="viewEntries('${uid}')">View Entries</button>
+                            &nbsp;
+                            <button style="background:#4b8e29; padding:5px 12px; border-radius:5px; color:white;"
+                                onclick="exportEntriesForUser('${uid}')">Download PDF</button>
+                            &nbsp;
+                            <button style="background:red; padding:5px 15px; border-radius:5px; color:white;"
+                                onclick="deleteUser('${u.rawUid}')">Delete</button>
+                        </td>
+                    `;
+                    frag.appendChild(tr);
+                }
+                userDataBody.appendChild(frag);
+            }
+
+            // pagination UI
+            if (total > pageSize) {
+                paginationControls.style.display = "flex";
+                pageInfo.innerText = `Page ${currentPage} of ${totalPages} — ${total} users`;
+                prevPageBtn.disabled = (currentPage === 1);
+                nextPageBtn.disabled = (currentPage === totalPages);
+            } else {
+                paginationControls.style.display = "none";
+            }
+        }
+
+        // Search
+        let searchTimeout = null;
+        searchInput.addEventListener("input", (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            // debounce small delay for large lists
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                if (!q) filteredUsers = allUsers.slice();
+                else {
+                    filteredUsers = allUsers.filter(u => {
+                        const d = u.data || {};
+                        const name = safeText(d.name).toLowerCase();
+                        const email = safeText(d.email).toLowerCase();
+                        return name.includes(q) || email.includes(q);
+                    });
+                }
+                currentPage = 1;
+                renderUsersPage();
+            }, 120);
+        });
+
+        prevPageBtn.addEventListener("click", () => {
+            if (currentPage > 1) { currentPage--; renderUsersPage(); }
+        });
+        nextPageBtn.addEventListener("click", () => {
+            const total = filteredUsers.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage < totalPages) { currentPage++; renderUsersPage(); }
+        });
+
+        // Modal: view entries
+        window.viewEntries = function(uid) {
+            const entries = censusIndex[uid] || [];
+            const user = allUsers.find(u => u.uid === uid) || {};
+            const username = (user.data && (user.data.name || user.data.displayName)) || uid;
+
+            modalTitle.innerText = `Entries for ${username}`;
+            modalSubtitle.innerText = `${entries.length} entries`;
+
+            if (entries.length === 0) {
+                modalBody.innerHTML = `<div class="no-data">This user has no census entries.</div>`;
+            } else {
+                // order columns
+                const preferred = ['name','gender','state','religion','occupation','literacyStatus','lastClassStudied','maritalStatus','motherTongue','otherLanguagesKnown','relationshipWithHead','headOfFamily','imageUrl','userId'];
+                const first = entries[0];
+                const allKeys = Object.keys(first).filter(k => k !== '_key');
+                const columns = [];
+                for (const p of preferred) if (allKeys.includes(p)) columns.push(p);
+                for (const k of allKeys) if (!columns.includes(k)) columns.push(k);
+
+                let html = `<table><thead><tr><th>#</th><th>Entry Key</th>`;
+                for (const c of columns) html += `<th>${escapeHtml(c)}</th>`;
+                html += `</tr></thead><tbody>`;
+
+                entries.forEach((e, idx) => {
+                    html += `<tr><td>${idx+1}</td><td>${escapeHtml(safeText(e._key))}</td>`;
+                    for (const c of columns) {
+                        let val = e[c];
+                        if (c === 'imageUrl' && val && val !== 'null') {
+                            val = `<a href="${escapeHtml(safeText(val))}" target="_blank">View Image</a>`;
+                        } else val = escapeHtml(safeText(val));
+                        html += `<td>${val}</td>`;
+                    }
+                    html += `</tr>`;
+                });
+
+                html += `</tbody></table>`;
+                modalBody.innerHTML = html;
+            }
+
+            modalBackdrop.style.display = "flex";
+            downloadUserEntriesBtn.onclick = () => exportEntriesForUser(uid);
+        };
+
+        window.closeModal = function() {
+            modalBackdrop.style.display = "none";
+            modalBody.innerHTML = "";
+            downloadUserEntriesBtn.onclick = null;
+        };
+
+        // Export user's entries to PDF
+        window.exportEntriesForUser = function(uid) {
+            const entries = censusIndex[uid] || [];
+            const user = allUsers.find(u => u.uid === uid);
+            const username = (user && user.data && (user.data.name || user.data.displayName)) || uid;
+
+            const printEl = document.createElement("div");
+            printEl.style.padding = "16px";
+            printEl.innerHTML = `<h2>Entries for ${escapeHtml(username)}</h2><p>UID: ${escapeHtml(uid)}</p>`;
+
+            if (entries.length === 0) {
+                printEl.innerHTML += `<p>No entries to export.</p>`;
+            } else {
+                const preferred = ['name','gender','state','religion','occupation','literacyStatus','lastClassStudied','maritalStatus','motherTongue','otherLanguagesKnown','relationshipWithHead','headOfFamily','imageUrl','userId'];
+                const first = entries[0];
+                const allKeys = Object.keys(first).filter(k => k !== '_key');
+                const columns = [];
+                for (const p of preferred) if (allKeys.includes(p)) columns.push(p);
+                for (const k of allKeys) if (!columns.includes(k)) columns.push(k);
+
+                let table = `<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#000;color:#fff">`;
+                table += `<th style="padding:6px;border:1px solid #ddd">#</th><th style="padding:6px;border:1px solid #ddd">Entry Key</th>`;
+                for (const c of columns) table += `<th style="padding:6px;border:1px solid #ddd">${escapeHtml(c)}</th>`;
+                table += `</tr></thead><tbody>`;
+
+                entries.forEach((e, i) => {
+                    table += `<tr>`;
+                    table += `<td style="padding:6px;border:1px solid #ddd">${i+1}</td>`;
+                    table += `<td style="padding:6px;border:1px solid #ddd">${escapeHtml(safeText(e._key))}</td>`;
+                    for (const c of columns) {
+                        let v = e[c];
+                        if (c === 'imageUrl' && v && v !== 'null') v = `<a href="${escapeHtml(safeText(v))}" target="_blank">Image</a>`;
+                        else v = escapeHtml(safeText(v));
+                        table += `<td style="padding:6px;border:1px solid #ddd">${v}</td>`;
+                    }
+                    table += `</tr>`;
+                });
+
+                table += `</tbody></table>`;
+                printEl.innerHTML += table;
+            }
+
+            const opt = {
+                margin: 0.4,
+                filename: `${username}_entries.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, letterRendering: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+            if (window.html2pdf) html2pdf().set(opt).from(printEl).save();
+            else alert("PDF export library not loaded.");
+        };
+
+        // Export current page users table to PDF
+        function downloadCurrentPagePDF() {
+            const start = (currentPage - 1) * pageSize;
+            const items = filteredUsers.slice(start, start + pageSize);
+            const el = document.createElement("div");
+            el.style.padding = "12px";
+            el.innerHTML = `<h2>Users - Page ${currentPage}</h2>`;
+            let tbl = `<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#000;color:#fff"><th style="padding:6px;border:1px solid #ddd">#</th><th style="padding:6px;border:1px solid #ddd">Name</th><th style="padding:6px;border:1px solid #ddd">Email</th><th style="padding:6px;border:1px solid #ddd">Entries</th></tr></thead><tbody>`;
+            items.forEach((u, i) => {
+                const d = u.data || {};
+                const count = (censusIndex[u.uid] || []).length;
+                tbl += `<tr><td style="padding:6px;border:1px solid #ddd">${start + i + 1}</td><td style="padding:6px;border:1px solid #ddd">${escapeHtml(safeText(d.name) || '')}</td><td style="padding:6px;border:1px solid #ddd">${escapeHtml(safeText(d.email) || '')}</td><td style="padding:6px;border:1px solid #ddd">${count}</td></tr>`;
+            });
+            tbl += `</tbody></table>`;
+            el.innerHTML += tbl;
+
+            const opt = {
+                margin: 0.4,
+                filename: `users_page_${currentPage}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, letterRendering: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+            if (window.html2pdf) html2pdf().set(opt).from(el).save();
+            else alert("PDF library not loaded.");
+        }
+
+        // Delete & edit password
+        window.deleteUser = async function(rawUid) {
+            if (!confirm("Are you sure you want to delete this user?")) return;
+            try {
+                await remove(ref(db, "users/" + rawUid));
+                // update local arrays (filter by rawUid)
+                allUsers = allUsers.filter(u => u.rawUid !== rawUid);
+                filteredUsers = filteredUsers.filter(u => u.rawUid !== rawUid);
+                renderUsersPage();
+                alert("User deleted successfully.");
+            } catch (err) {
+                console.error("Delete user error:", err);
+                alert("Error: " + (err.message || err));
+            }
+        };
+
+        window.editPassword = async function(rawUid) {
+            let newPass = prompt("Enter new password:");
+            if (!newPass || newPass.trim().length < 6) { alert("Password must be at least 6 characters."); return; }
+            try {
+                await update(ref(db, "users/" + rawUid), { password: newPass });
+                alert("Password updated successfully.");
+            } catch (err) {
+                console.error("Update password error:", err);
+                alert("Error: " + (err.message || err));
+            }
+        };
+
+        // init: load pdf library then fetch
+        function start() {
+            const s = document.createElement("script");
+            s.src = "https://rawgit.com/eKoopmans/html2pdf/master/dist/html2pdf.bundle.js";
+            s.onload = () => fetchAll();
+            s.onerror = () => { console.warn("html2pdf failed to load — PDF export won't work."); fetchAll(); };
+            document.head.appendChild(s);
+
+            // safety hide loader after 8s
+            setTimeout(() => {
+                if (loader.style.display !== 'none') {
+                    loader.style.display = 'none';
+                    controls.style.display = 'flex';
+                }
+            }, 8000);
+        }
+
+        start();
+    </script>
+</body>
+
+</html>
